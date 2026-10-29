@@ -1,0 +1,23 @@
+# Primeiro teste REAL na GPU: YOLO26n-seg no dataset sintético, poucas épocas.
+# Confirma que PyTorch + CUDA + Ultralytics + exportação ONNX funcionam.
+# Deve levar poucos minutos numa RTX 2060 Super.
+experiment:
+  name: smoke-yolo26n
+  seed: 42
+  tags: [teste, F1]
+data:
+  dataset: synthetic
+  imgsz: 320
+  workers: 2
+model:
+  family: ultralytics
+  variant: yolo26n-seg.pt
+train:
+  epochs: 3
+  batch: 8
+optimizer:
+  name: AdamW
+  lr: 0.001
+export:
+  enabled: true
+  eval_onnx: true

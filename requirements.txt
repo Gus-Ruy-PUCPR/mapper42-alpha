@@ -1,0 +1,18 @@
+# O PyTorch NÃO está aqui: ele é instalado antes, a partir do índice com CUDA
+# (veja scripts/setup_windows.ps1). Depois da primeira instalação, o script
+# grava as versões exatas em requirements.lock.txt (vai para a documentação
+# de ambiente exigida na entrega).
+
+ultralytics>=8.4.100,<8.5      # YOLOv8 / YOLO11 / YOLO26 (AGPL-3.0)
+pycocotools>=2.0.8             # avaliador COCO oficial (tem wheels para Windows)
+onnx>=1.17
+onnxslim>=0.1.40               # simplificação do grafo na exportação
+onnxruntime>=1.20              # roda o ONNX na CPU para medir AP e latência
+pydantic>=2.7,<3               # schema da configuração
+pyyaml>=6
+pandas>=2.2
+numpy>=1.26
+opencv-python>=4.9
+psutil>=5.9                    # fila: verificar e parar processos
+streamlit>=1.50,<2             # interface web local
+pytest>=8                      # testes (python -m pytest)

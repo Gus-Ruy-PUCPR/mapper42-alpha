@@ -1,0 +1,12 @@
+# Copie este arquivo para settings.yaml e ajuste os caminhos.
+#
+# Recomendado: datasets, rodadas e pesos FORA do OneDrive.
+# São arquivos grandes (GB) e o OneDrive tentaria sincronizar tudo,
+# o que deixa o treino lento e pode travar arquivos durante a escrita.
+#
+# Caminhos relativos são relativos à pasta do projeto.
+
+data_dir: C:/mapper42-dados/data        # datasets preparados
+runs_dir: C:/mapper42-dados/runs        # uma pasta por rodada (checkpoints, métricas, ONNX)
+queue_dir: C:/mapper42-dados/queue      # fila de rodadas
+weights_dir: C:/mapper42-dados/weights  # pesos pré-treinados baixados pelo Ultralytics

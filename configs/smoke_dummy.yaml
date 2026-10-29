@@ -1,0 +1,19 @@
+# Teste do pipeline SEM GPU e sem baixar nada.
+# O adaptador "dummy" não treina: simula épocas e prevê o gabarito com ruído.
+# Use para conferir que fila, avaliador e interface funcionam.
+#
+#   python -m mapper42.data.synthetic
+#   python -m mapper42.jobqueue add configs/smoke_dummy.yaml --start
+experiment:
+  name: smoke-dummy
+  seed: 42
+  tags: [teste]
+  notes: Teste do pipeline; o AP não significa nada.
+data:
+  dataset: synthetic
+model:
+  family: dummy
+train:
+  epochs: 5
+export:
+  enabled: false

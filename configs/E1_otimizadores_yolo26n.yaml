@@ -1,0 +1,26 @@
+# E1 · Otimizadores no YOLO26n-seg.
+# Cada otimizador tem seu LR bom, então este arquivo testa UM otimizador em 3 LRs.
+# Copie para SGD e Adam trocando optimizer.name e os LRs (SGD: 0.005, 0.01, 0.02).
+# Vale o melhor LR de cada otimizador na comparação.
+experiment:
+  name: E1-AdamW-yolo26n
+  seed: 42
+  tags: [E1, otimizador]
+data:
+  dataset: crowdai_8k
+  imgsz: 640
+  fraction: 0.5          # experimento curto para decidir; confirma depois com 1.0
+model:
+  family: ultralytics
+  variant: yolo26n-seg.pt
+train:
+  epochs: 20
+  batch: 8
+optimizer:
+  name: AdamW
+  weight_decay: 0.0005
+scheduler:
+  type: cosine
+  warmup_epochs: 3
+sweep:
+  optimizer.lr: [0.0005, 0.001, 0.002]

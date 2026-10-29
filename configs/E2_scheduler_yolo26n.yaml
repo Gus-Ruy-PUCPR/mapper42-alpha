@@ -1,0 +1,23 @@
+# E2 · Scheduler: decaimento linear × cosseno, com o melhor otimizador do E1.
+# Ajuste optimizer.name e optimizer.lr com o vencedor do E1 antes de rodar.
+experiment:
+  name: E2-scheduler-yolo26n
+  seed: 42
+  tags: [E2, scheduler]
+data:
+  dataset: crowdai_8k
+  imgsz: 640
+  fraction: 0.5
+model:
+  family: ultralytics
+  variant: yolo26n-seg.pt
+train:
+  epochs: 20
+  batch: 8
+optimizer:
+  name: AdamW
+  lr: 0.001
+scheduler:
+  warmup_epochs: 3
+sweep:
+  scheduler.type: [linear, cosine]

@@ -1,0 +1,20 @@
+# E0 · Baselines das três versões YOLO com a mesma receita.
+# A varredura gera uma rodada por variante (YOLOv8, YOLO11, YOLO26).
+experiment:
+  name: E0-familia-yolo
+  seed: 42
+  tags: [E0, baseline]
+data:
+  dataset: crowdai_8k
+  imgsz: 640
+model:
+  family: ultralytics
+  variant: yolo26n-seg.pt
+train:
+  epochs: 30
+  batch: 8
+optimizer:
+  name: auto
+  lr: 0.01
+sweep:
+  model.variant: [yolov8n-seg.pt, yolo11n-seg.pt, yolo26n-seg.pt]

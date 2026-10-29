@@ -1,0 +1,27 @@
+# dados e resultados (grandes; ficam fora do Git)
+/data/
+/runs/
+/queue/
+/weights/
+*.pt
+*.onnx
+
+# configuração local da máquina
+settings.yaml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# editores / sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# saída do scripts/run_tests.bat
+test_output.txt
+setup_output.txt

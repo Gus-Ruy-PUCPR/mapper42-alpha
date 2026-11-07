@@ -1,0 +1,29 @@
+# E1 · Otimizadores no RF-DETR-Seg Small.
+# Cada otimizador tem seu LR bom, então este arquivo testa UM otimizador em 3 LRs (em volta do padrão 1e-4).
+# Para comparar outro otimizador, copie trocando optimizer.name e a faixa de LR (o SGD costuma precisar de LR
+# bem maior; teste uma faixa própria). Vale o melhor LR de cada otimizador na comparação.
+# Antes de rodar: troque data.dataset pelo dataset que você vai usar.
+experiment:
+  name: E1-AdamW-rfdetr-seg-small
+  seed: 42
+  tags: [E1, otimizador]
+data:
+  dataset: crowdai_8k
+  imgsz: 384
+  fraction: 0.5          # experimento curto para decidir; confirma depois com 1.0
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  epochs: 20
+  batch: 4
+  grad_accum: 4          # lote efetivo 16
+optimizer:
+  name: AdamW
+  weight_decay: 0.0001
+scheduler:
+  type: cosine
+  final_lr_ratio: 0.01
+  warmup_epochs: 1
+sweep:
+  optimizer.lr: [0.00005, 0.0001, 0.0002]

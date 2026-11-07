@@ -37,11 +37,12 @@ else:
     else:
         st.warning("PyTorch não encontrou a GPU (torch.cuda.is_available() = False). "
                    "O treino vai rodar na CPU, muito mais devagar. Confira o driver NVIDIA e a build do PyTorch.")
-missing = [m for m in ("ultralytics", "pycocotools", "onnx", "onnxruntime") if not env.get(m)]
+LIBS = ("rfdetr", "pycocotools", "onnx", "onnxruntime")
+missing = [m for m in LIBS if not env.get(m)]
 if missing:
     st.warning("Pacotes faltando: " + ", ".join(missing) + ". Rode: pip install -r requirements.txt")
 else:
-    st.caption(" · ".join(f"{m} {env[m]}" for m in ("ultralytics", "pycocotools", "onnx", "onnxruntime")))
+    st.caption(" · ".join(f"{m} {env[m]}" for m in LIBS))
 
 st.subheader("Pastas")
 st.write({"dados": str(s.data_dir), "rodadas": str(s.runs_dir), "fila": str(s.queue_dir), "pesos": str(s.weights_dir)})
@@ -60,6 +61,6 @@ st.markdown(
 3. **Execuções**: acompanhe a época, o log e as curvas; pare uma rodada se precisar.
 4. **Comparar**: Mask AP de todas as rodadas, médias por parâmetro e curvas lado a lado.
 
-Primeiro teste sugerido: `smoke_dummy.yaml` (sem GPU) e depois `smoke_yolo26n.yaml` (GPU, poucos minutos).
+Primeiro teste sugerido: `smoke_dummy.yaml` (sem GPU) e depois `smoke_rfdetr_seg.yaml` (GPU, poucos minutos).
 """
 )

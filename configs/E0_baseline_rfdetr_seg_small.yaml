@@ -1,0 +1,22 @@
+# E0: baseline do RF-DETR-Seg Small com os padrões da biblioteca.
+# É a referência contra a qual os próximos experimentos (otimizador, scheduler, estratégia) são comparados.
+# Troque data.dataset pelo dataset real quando ele existir.
+experiment:
+  name: E0-rfdetr-seg-small
+  seed: 42
+  tags: [E0, baseline]
+  notes: Padrões do RF-DETR (AdamW 1e-4, lr_encoder 1,5e-4, scheduler step, augmentation aérea).
+data:
+  dataset: synthetic
+  imgsz: 384
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  strategy: finetune
+  epochs: 30
+  batch: 4
+  grad_accum: 4
+  patience: 10
+sweep:
+  experiment.seed: [1, 2, 3]

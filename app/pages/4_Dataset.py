@@ -20,11 +20,14 @@ with st.expander("Criar dataset", expanded=not list_datasets()):
     with t1:
         st.caption("Retângulos girados sobre fundo com textura. Só para testar o pipeline.")
         c = st.columns(4)
-        name = c[0].text_input("Nome", "synthetic")
-        n_train = c[1].number_input("Imagens de treino", 10, 5000, 200)
-        n_val = c[2].number_input("Imagens de validação", 5, 2000, 50)
-        seed = c[3].number_input("Semente", 0, 10_000, 42)
-        if st.button("Criar sintético"):
+        name = c[0].text_input("Nome", "synthetic", help="Nome da pasta do dataset. É o nome que aparece em data.dataset.")
+        n_train = c[1].number_input("Imagens de treino", 10, 5000, 200,
+                                     help="Quantas imagens o modelo usa para aprender.")
+        n_val = c[2].number_input("Imagens de validação", 5, 2000, 50,
+                                   help="Imagens separadas, nunca usadas no treino, que medem o Mask AP.")
+        seed = c[3].number_input("Semente", 0, 10_000, 42, help="Mesma semente = mesmas imagens geradas.")
+        if st.button("Criar sintético", help="Gera retângulos que imitam prédios. Serve só para testar o app, "
+                                                   "não para medir modelos."):
             try:
                 ds = build_synthetic(name, int(n_train), int(n_val), 320, int(seed))
                 st.success(f"Criado em {ds.root}")
@@ -44,7 +47,9 @@ with st.expander("Criar dataset", expanded=not list_datasets()):
 datasets = list_datasets()
 if not datasets:
     st.stop()
-ds = next(d for d in datasets if d.name == st.selectbox("Dataset", [d.name for d in datasets]))
+chosen_name = st.selectbox("Dataset", [d.name for d in datasets], key="dataset_inspect",
+                           help="Dataset a inspecionar.")
+ds = next(d for d in datasets if d.name == chosen_name)
 
 info_file = ds.root / "dataset_info.json"
 if info_file.exists():
@@ -87,7 +92,9 @@ with h2:
 
 st.subheader("Inspeção visual")
 st.caption("O guia recomenda olhar 30 a 50 imagens: prédios sem rótulo, polígonos deslocados, prédios colados anotados como um só.")
-split = st.radio("Split", ["train", "val"], horizontal=True)
+split = st.radio("Split", ["train", "val"], horizontal=True,
+                 help="train: imagens de treino. val: imagens de validação, usadas no Mask AP.")
 images = [im["file_name"] for im in load_coco(ds.coco(split))["images"]]
-idx = st.slider("Imagem", 0, len(images) - 1, 0)
+idx = st.slider("Imagem", 0, len(images) - 1, 0, help="Passe pelas imagens e confira se os polígonos batem "
+                                                       "com os prédios.")
 st.image(draw_annotations(ds, split, images[idx]), caption=images[idx], width=480)

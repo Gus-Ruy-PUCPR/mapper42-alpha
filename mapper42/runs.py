@@ -32,7 +32,8 @@ METRIC_COLUMNS = {
 }
 
 PARAM_COLUMNS = [
-    "model.family", "model.variant", "model.freeze", "optimizer.name", "optimizer.lr",
+    "model.family", "model.variant", "train.strategy", "model.freeze", "model.init_from",
+    "optimizer.name", "optimizer.lr", "optimizer.lr_backbone_ratio",
     "optimizer.weight_decay", "scheduler.type", "scheduler.warmup_epochs", "train.epochs",
     "train.batch", "data.imgsz", "data.dataset", "experiment.seed",
 ]
@@ -96,7 +97,15 @@ def runs_table(runs: list[dict]) -> pd.DataFrame:
         for k, label in METRIC_COLUMNS.items():
             row[label] = m.get(k)
         rows.append(row)
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    # Rodadas antigas gravaram alguns campos com outro tipo (ex.: freeze: 0 em vez de "none"). Coluna com tipos
+    # misturados vira texto, senão a tabela da interface (Arrow) reclama.
+    for col in PARAM_COLUMNS:
+        if col in df and df[col].dtype == object:
+            kinds = {type(v) for v in df[col] if v is not None}
+            if len(kinds) > 1:
+                df[col] = df[col].map(lambda v: None if v is None else str(v))
+    return df
 
 
 def read_curves(run: dict) -> pd.DataFrame | None:

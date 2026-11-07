@@ -7,7 +7,7 @@
 Cada rodada roda num processo Python separado: a memória da GPU é liberada
 entre uma rodada e outra, e fechar o navegador não interrompe nada.
 
-    python -m mapper42.jobqueue add configs/E1_otimizadores_yolo26n.yaml
+    python -m mapper42.jobqueue add configs/E0_baseline_rfdetr_seg_small.yaml
     python -m mapper42.jobqueue worker        # processa até a fila esvaziar
     python -m mapper42.jobqueue status
 """
@@ -93,8 +93,11 @@ def worker_pid() -> int | None:
 def _child_env() -> dict:
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"  # o Ultralytics imprime emojis; o console do Windows quebra sem isso
+    env["PYTHONIOENCODING"] = "utf-8"  # bibliotecas imprimem emojis/acentos; o console do Windows quebra sem isso
     env["PYTHONPATH"] = str(PROJECT_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    weights = load_settings().weights_dir
+    env.setdefault("RF_HOME", str(weights))                 # pesos do RF-DETR em weights/, não em ~/.roboflow
+    env.setdefault("HF_HOME", str(weights / "huggingface"))  # cache do HuggingFace também dentro do projeto
     return env
 
 

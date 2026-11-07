@@ -1,45 +1,23 @@
-"""Registro de adaptadores. Para incluir uma família nova, adicione-a em ADAPTERS."""
+"""Adaptadores: o código que treina, prevê e exporta cada família.
+
+O que cada família suporta (variantes, freeze, campos ignorados, opções) fica em `mapper42/families/`.
+Aqui só carregamos o adaptador indicado no FamilySpec, e só na hora de rodar: a interface não importa torch.
+"""
 
 from __future__ import annotations
 
+import importlib
+
+from ..families import FAMILIES, get_family
 from .base import ModelAdapter, NotSupported, PredictResult, TrainResult
 
-
-def _ultralytics():
-    from .ultralytics_adapter import UltralyticsAdapter
-    return UltralyticsAdapter()
-
-
-def _dummy():
-    from .dummy_adapter import DummyAdapter
-    return DummyAdapter()
-
-
-# Carregamento preguiçoso: a interface não precisa importar torch/ultralytics.
-ADAPTERS = {
-    "ultralytics": _ultralytics,
-    "dummy": _dummy,
-}
-
-# Parâmetros ignorados por família (a interface mostra desativados, sem importar nada pesado).
-UNSUPPORTED = {
-    "ultralytics": {
-        "optimizer.lr_backbone_ratio": "o Ultralytics usa um único LR para todas as camadas",
-        "train.clip_grad": "o Ultralytics fixa o gradient clipping internamente",
-    },
-    "dummy": {
-        "model.variant": "o dummy não usa pesos",
-        "optimizer.lr_backbone_ratio": "o dummy não treina",
-        "train.clip_grad": "o dummy não treina",
-    },
-}
+# Parâmetros ignorados por família (a interface mostra desativados, com o motivo). Derivado do registro.
+UNSUPPORTED = {name: spec.unsupported for name, spec in FAMILIES.items()}
 
 
 def get_adapter(family: str) -> ModelAdapter:
-    try:
-        return ADAPTERS[family]()
-    except KeyError:
-        raise ValueError(f"Família de modelo desconhecida: {family}. Opções: {list(ADAPTERS)}") from None
+    module, cls = get_family(family).adapter.split(":")
+    return getattr(importlib.import_module(module), cls)()
 
 
-__all__ = ["get_adapter", "ADAPTERS", "UNSUPPORTED", "ModelAdapter", "NotSupported", "TrainResult", "PredictResult"]
+__all__ = ["get_adapter", "UNSUPPORTED", "ModelAdapter", "NotSupported", "TrainResult", "PredictResult"]

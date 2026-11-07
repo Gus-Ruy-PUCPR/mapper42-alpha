@@ -52,11 +52,13 @@ try:
 except ImportError:
     line(FAIL, "PyTorch não instalado")
 
-for mod in ("ultralytics", "pycocotools", "onnx", "onnxruntime", "streamlit", "pydantic"):
+from importlib.metadata import PackageNotFoundError, version  # noqa: E402
+
+for mod in ("rfdetr", "pytorch_lightning", "albumentations", "pycocotools", "onnx", "onnxruntime", "streamlit",
+            "pydantic"):
     try:
-        m = __import__(mod)
-        line(OK, f"{mod} {getattr(m, '__version__', '')}")
-    except ImportError:
+        line(OK, f"{mod} {version(mod)}")
+    except PackageNotFoundError:
         line(FAIL, f"{mod} não instalado (pip install -r requirements.txt)")
 
 try:

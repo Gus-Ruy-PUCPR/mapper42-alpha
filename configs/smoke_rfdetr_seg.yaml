@@ -1,0 +1,23 @@
+# Primeiro treino real na GPU com o RF-DETR-Seg Small: poucos minutos, só para provar que o pipeline
+# inteiro funciona (treino -> Mask AP -> ONNX -> Mask AP do ONNX). O AP no sintético não significa nada;
+# o que importa é a rodada terminar e o "Δ AP ONNX" ficar perto de zero.
+#
+#   python -m mapper42.jobqueue add configs/smoke_rfdetr_seg.yaml --start
+experiment:
+  name: smoke-rfdetr-seg
+  seed: 42
+  tags: [teste]
+  notes: Teste do pipeline RF-DETR na GPU.
+data:
+  dataset: synthetic
+  imgsz: 384
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  epochs: 3
+  batch: 4
+  patience: 0
+export:
+  enabled: true
+  eval_onnx: true

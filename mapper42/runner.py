@@ -65,11 +65,12 @@ def _environment() -> dict:
             env["gpu"] = torch.cuda.get_device_name(0)
     except ImportError:
         pass
-    try:
-        import ultralytics
-        env["ultralytics"] = ultralytics.__version__
-    except ImportError:
-        pass
+    from importlib.metadata import PackageNotFoundError, version
+    for pkg in ("rfdetr", "pytorch_lightning", "onnxruntime"):
+        try:
+            env[pkg] = version(pkg)
+        except PackageNotFoundError:
+            pass
     return env
 
 

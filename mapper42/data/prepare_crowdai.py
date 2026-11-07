@@ -7,7 +7,7 @@ Passos:
   2. remove imagens duplicadas: iguais byte a byte (MD5) e quase iguais (hash perceptual);
   3. sorteia N imagens de treino e M de validação com semente fixa;
   4. opcional: reduz a resolução (--scale 0.6 simula 0,5 m a partir de 0,3 m);
-  5. grava imagens, COCO e rótulos YOLO + split.json (lista versionável).
+  5. grava imagens, COCO + split.json (lista versionável).
 
     python -m mapper42.data.prepare_crowdai ^
         --images  "D:/datasets/crowdai/train/images" ^

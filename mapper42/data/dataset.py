@@ -2,13 +2,12 @@
 
     <dataset>/
       images/train/*.jpg      images/val/*.jpg
-      labels/train/*.txt      labels/val/*.txt       (formato YOLO de polígonos, para o Ultralytics)
       annotations/instances_train.json               (COCO, usado pelo avaliador e por outros modelos)
       annotations/instances_val.json
       split.json                                     (quais imagens de origem foram para cada lado)
       dataset_info.json                              (origem, contagens, data de criação)
 
-O COCO é a fonte da verdade; os rótulos YOLO são gerados a partir dele.
+O COCO é a fonte da verdade. Cada adaptador converte dele para o formato da sua biblioteca.
 Todo prédio usa category_id = 1 ("building").
 """
 
@@ -39,9 +38,6 @@ class DatasetPaths:
 
     def images(self, split: str) -> Path:
         return self.root / "images" / split
-
-    def labels(self, split: str) -> Path:
-        return self.root / "labels" / split
 
     def coco(self, split: str) -> Path:
         return self.root / "annotations" / f"instances_{split}.json"
@@ -101,7 +97,7 @@ def clean_polygons(polys: list[list[float]], w: int, h: int) -> list[list[float]
 # ---------------------------------------------------------------- escrita
 
 class DatasetWriter:
-    """Escreve imagens + COCO + rótulos YOLO num dataset novo."""
+    """Escreve imagens + COCO num dataset novo."""
 
     def __init__(self, root: Path, source: str):
         self.paths = DatasetPaths(Path(root))
@@ -109,7 +105,6 @@ class DatasetWriter:
             raise FileExistsError(f"A pasta {root} já existe e não está vazia. Escolha outro nome.")
         for s in SPLITS:
             self.paths.images(s).mkdir(parents=True, exist_ok=True)
-            self.paths.labels(s).mkdir(parents=True, exist_ok=True)
         (self.paths.root / "annotations").mkdir(parents=True, exist_ok=True)
         self.source = source
         self.coco = {s: {"images": [], "annotations": [], "categories": [CATEGORY]} for s in SPLITS}
@@ -123,7 +118,6 @@ class DatasetWriter:
             raise OSError(f"Falha ao gravar {file_name}")
         img_id = len(self.coco[split]["images"]) + 1
         self.coco[split]["images"].append({"id": img_id, "file_name": file_name, "width": w, "height": h})
-        yolo_lines = []
         for polys in polygons:
             polys = clean_polygons(polys, w, h)
             if not polys:
@@ -134,11 +128,6 @@ class DatasetWriter:
                 "bbox": polygon_bbox(polys), "iscrowd": 0,
             })
             self._ann_id += 1
-            # YOLO aceita um polígono por instância: usamos o maior.
-            main = max(polys, key=polygon_area)
-            norm = np.asarray(main).reshape(-1, 2) / np.array([w, h])
-            yolo_lines.append("0 " + " ".join(f"{v:.6f}" for v in norm.reshape(-1)))
-        (self.paths.labels(split) / (Path(file_name).stem + ".txt")).write_text("\n".join(yolo_lines), encoding="utf-8")
         self.split_sources[split].append(source_id if source_id is not None else file_name)
 
     def close(self, extra_info: dict | None = None) -> DatasetPaths:

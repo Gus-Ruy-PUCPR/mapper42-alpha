@@ -1,0 +1,14 @@
+# Teste sem GPU da estratégia em duas etapas (cabeça, depois tudo).
+experiment:
+  name: smoke-two-stage
+  tags: [teste]
+data:
+  dataset: synthetic
+model:
+  family: dummy
+train:
+  strategy: two_stage
+  epochs: 8
+  head_epochs: 3
+export:
+  enabled: false

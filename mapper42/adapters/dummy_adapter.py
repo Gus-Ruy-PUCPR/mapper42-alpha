@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import math
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -19,35 +20,55 @@ import numpy as np
 from ..config import ExperimentConfig
 from ..data.dataset import DatasetPaths, load_coco
 from ..eval.coco_eval import encode_mask
-from .base import ModelAdapter, PredictResult, TrainResult
+from ..strategy import freeze_count, resolve_init_weights, resolve_stages, total_epochs
+from .base import ModelAdapter, PredictResult, TrainResult, combine_stage_curves
 
 
 class DummyAdapter(ModelAdapter):
     family = "dummy"
     description = "Teste do pipeline (não treina; prevê o gabarito com ruído)"
 
+    # Arquitetura fictícia, para exercitar o congelamento por parte.
+    N_BACKBONE, N_HEAD = 10, 13
+
     def train(self, cfg: ExperimentConfig, ds: DatasetPaths, run_dir: Path) -> TrainResult:
         rng = np.random.default_rng(cfg.experiment.seed)
-        epochs = min(cfg.train.epochs, 20)
-        train_dir = run_dir / "train"
-        train_dir.mkdir(exist_ok=True)
-        curves = train_dir / "results.csv"
-        lr = cfg.optimizer.lr
-        with curves.open("w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["epoch", "train/seg_loss", "train/box_loss", "val/seg_loss", "lr/pg0"])
-            for e in range(1, epochs + 1):
-                time.sleep(0.2)
-                decay = math.exp(-e / (4 + 40 * lr))
-                row = [e, 2.5 * decay + rng.normal(0, .03), 1.2 * decay + rng.normal(0, .02),
-                       2.7 * decay + .15 + rng.normal(0, .04), lr * (1 - e / (epochs + 1))]
-                w.writerow([f"{v:.5f}" if isinstance(v, float) else v for v in row])
-                f.flush()
-                self.write_progress(run_dir, e, epochs, {"train/seg_loss": row[1]})
-                print(f"[dummy] época {e}/{epochs}  seg_loss={row[1]:.3f}", flush=True)
-        weights = train_dir / "dummy_weights.txt"
-        weights.write_text("pesos fictícios", encoding="utf-8")
-        return TrainResult(weights=weights, curves_csv=curves, extra={"params": 0})
+        stages = resolve_stages(cfg)
+        init = resolve_init_weights(cfg)
+        # O dummy limita as épocas para o teste ser rápido.
+        stages = [replace(st, epochs=min(st.epochs, 10)) for st in stages]
+        total = total_epochs(stages)
+        parts, info, offset, loss = [], [], 0, 2.5
+        weights = None
+        for i, st in enumerate(stages):
+            stage_dir = run_dir / ("train" if len(stages) == 1 else f"s{i + 1}_{st.name}")
+            stage_dir.mkdir(exist_ok=True)
+            freeze_n = freeze_count(st.freeze, st.freeze_layers, self.N_BACKBONE, self.N_HEAD)
+            print(f"[dummy] etapa {i + 1}/{len(stages)} '{st.name}': {st.epochs} épocas, lr={st.lr:g}, "
+                  f"congeladas {freeze_n} camadas", flush=True)
+            csv_path = stage_dir / "results.csv"
+            speed = 0.15 if freeze_n else 0.3  # com o backbone congelado, a perda cai mais devagar
+            with csv_path.open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["epoch", "train/seg_loss", "train/box_loss", "val/seg_loss", "lr/pg0"])
+                for e in range(1, st.epochs + 1):
+                    time.sleep(0.1)
+                    loss = loss * math.exp(-speed * min(1.0, st.lr * 1000)) + rng.normal(0, .02)
+                    row = [e, loss, loss / 2 + rng.normal(0, .01), loss * 1.1 + .15 + rng.normal(0, .03),
+                           st.lr * (1 - e / (st.epochs + 1))]
+                    w.writerow([f"{v:.5f}" if isinstance(v, float) else v for v in row])
+                    f.flush()
+                    self.write_progress(run_dir, offset + e, total, {"train/seg_loss": row[1]}, stage=st.name)
+                    print(f"[dummy] época {offset + e}/{total}  seg_loss={row[1]:.3f}", flush=True)
+            parts.append((st.name, csv_path))
+            info.append({**st.as_dict(), "frozen_layers": freeze_n,
+                         "total_layers": self.N_BACKBONE + self.N_HEAD, "epochs_run": st.epochs})
+            offset += st.epochs
+            weights = stage_dir / "dummy_weights.txt"
+            weights.write_text("pesos fictícios", encoding="utf-8")
+        curves = combine_stage_curves(parts, run_dir / "curves.csv")
+        return TrainResult(weights=weights, curves_csv=curves,
+                           extra={"params": 0, "stages": info, "init_from": str(init) if init else None})
 
     def predict_coco(self, cfg: ExperimentConfig, weights: Path, ds: DatasetPaths, split: str = "val",
                      device: str | None = None) -> PredictResult:

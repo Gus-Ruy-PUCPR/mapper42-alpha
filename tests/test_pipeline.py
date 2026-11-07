@@ -13,10 +13,7 @@ from mapper42.runs import list_runs, read_curves, runs_table
 def test_dataset_sintetico(synthetic):
     st = dataset_stats(synthetic)
     assert st["train"]["images"] == 12 and st["val"]["images"] == 6
-    label = next(synthetic.labels("train").glob("*.txt")).read_text().splitlines()
-    if label:
-        parts = label[0].split()
-        assert parts[0] == "0" and all(0 <= float(v) <= 1 for v in parts[1:])
+    assert st["train"]["instances"] > 0
 
 
 def test_fila_com_varredura(synthetic):

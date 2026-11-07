@@ -1,0 +1,21 @@
+# Teste na GPU da estratégia em duas etapas com o RF-DETR-Seg Small:
+# etapa 1 com o encoder congelado, etapa 2 com tudo treinando e LR 10× menor.
+# Confira em metrics.json -> model.stages que frozen_params > 0 na etapa 1 e = 0 na etapa 2,
+# e na curva que a etapa 2 não "despenca" no começo (sinal de que partiu da etapa 1).
+experiment:
+  name: smoke-two-stage-rfdetr
+  tags: [teste]
+data:
+  dataset: synthetic
+  imgsz: 384
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  strategy: two_stage
+  epochs: 4
+  head_epochs: 2
+  batch: 4
+  patience: 0
+export:
+  enabled: false

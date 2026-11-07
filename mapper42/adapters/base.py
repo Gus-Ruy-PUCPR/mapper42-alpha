@@ -54,9 +54,11 @@ class ModelAdapter(ABC):
     # ------------------------------------------------------------ utilidades comuns
 
     @staticmethod
-    def write_progress(run_dir: Path, epoch: int, epochs: int, metrics: dict | None = None) -> None:
+    def write_progress(run_dir: Path, epoch: int, epochs: int, metrics: dict | None = None,
+                       stage: str | None = None) -> None:
         """Arquivo lido pela interface para mostrar a barra de progresso."""
-        data = {"epoch": min(epoch, epochs), "epochs": epochs, "updated": time.time(), "metrics": metrics or {}}
+        data = {"epoch": min(epoch, epochs), "epochs": epochs, "stage": stage,
+                "updated": time.time(), "metrics": metrics or {}}
         tmp = run_dir / "progress.json.tmp"
         tmp.write_text(json.dumps(data), encoding="utf-8")
         tmp.replace(run_dir / "progress.json")
@@ -70,3 +72,22 @@ def resolve_device(device: str) -> str:
         return "0" if torch.cuda.is_available() else "cpu"
     except ImportError:
         return "cpu"
+
+
+def combine_stage_curves(parts: list[tuple[str, Path]], out: Path) -> Path:
+    """Junta os CSVs de cada etapa numa curva contínua: época global + coluna 'stage'."""
+    import pandas as pd
+
+    frames, offset = [], 0
+    for name, csv in parts:
+        df = pd.read_csv(csv)
+        df.columns = [c.strip() for c in df.columns]
+        if "epoch" not in df.columns:
+            df.insert(0, "epoch", range(1, len(df) + 1))
+        df["epoch"] = range(offset + 1, offset + len(df) + 1)
+        df.insert(1, "stage", name)
+        offset += len(df)
+        frames.append(df)
+    pd.concat(frames, ignore_index=True).to_csv(out, index=False)
+    return out
+

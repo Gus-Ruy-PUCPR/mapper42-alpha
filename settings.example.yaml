@@ -9,4 +9,4 @@
 data_dir: C:/mapper42-dados/data        # datasets preparados
 runs_dir: C:/mapper42-dados/runs        # uma pasta por rodada (checkpoints, métricas, ONNX)
 queue_dir: C:/mapper42-dados/queue      # fila de rodadas
-weights_dir: C:/mapper42-dados/weights  # pesos pré-treinados baixados pelo Ultralytics
+weights_dir: C:/mapper42-dados/weights  # pesos pré-treinados (RF-DETR e cache do HuggingFace)

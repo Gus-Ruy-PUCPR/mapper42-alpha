@@ -1,0 +1,31 @@
+# E3 · Estratégias de treino, com o melhor otimizador e scheduler de E1 e E2.
+#   finetune            rede toda desde o início
+#   feature_extraction  encoder (DINOv2) congelado o treino todo; só decoder e cabeças aprendem
+#   two_stage           5 épocas com o encoder congelado, depois tudo com LR 10× menor
+# scratch ficou de fora: sem pré-treino, precisa de muito mais dados e épocas do que este teste.
+experiment:
+  name: E3-estrategias-rfdetr-seg-small
+  seed: 42
+  tags: [E3, estrategia]
+data:
+  dataset: crowdai_8k
+  imgsz: 384
+  fraction: 0.5
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  epochs: 20
+  head_epochs: 5
+  unfreeze_lr_ratio: 0.1
+  batch: 4
+  grad_accum: 4
+optimizer:
+  name: AdamW
+  lr: 0.0001
+scheduler:
+  type: cosine
+  final_lr_ratio: 0.01
+  warmup_epochs: 1
+sweep:
+  train.strategy: [finetune, feature_extraction, two_stage]

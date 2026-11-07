@@ -1,0 +1,28 @@
+# E2 · Scheduler: queda em degrau (step) × cosseno, com o melhor otimizador e LR do E1.
+# Ajuste optimizer.name e optimizer.lr com o vencedor do E1 antes de rodar.
+# step: o LR cai 10× na época step_epoch (aqui ~2/3 do treino). cosine: desce suave até lr × final_lr_ratio.
+# Os dois campos ficam preenchidos; cada tipo usa só o seu.
+experiment:
+  name: E2-scheduler-rfdetr-seg-small
+  seed: 42
+  tags: [E2, scheduler]
+data:
+  dataset: crowdai_8k
+  imgsz: 384
+  fraction: 0.5
+model:
+  family: rfdetr
+  variant: rfdetr-seg-small
+train:
+  epochs: 20
+  batch: 4
+  grad_accum: 4
+optimizer:
+  name: AdamW
+  lr: 0.0001
+scheduler:
+  step_epoch: 13
+  final_lr_ratio: 0.01
+  warmup_epochs: 1
+sweep:
+  scheduler.type: [step, cosine]
